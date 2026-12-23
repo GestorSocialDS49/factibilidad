@@ -612,8 +612,8 @@ async function leerTabla(file) {
 
 /* ---------- Importador de familias ---------- */
 const IMP = [
-  ['nombre1', 'Primer nombre', h => /^primer nombre/.test(h)],
-  ['nombre2', 'Segundo nombre', h => /^segundo nombre/.test(h)],
+  ['nombre1', 'Primer nombre', h => /^primer nombre|^nombre 1$|^nombre1$/.test(h)],
+  ['nombre2', 'Segundo nombre', h => /^segundo nombre|^nombre 2$|^nombre2$/.test(h)],
   ['discFis', 'Discapacidad física', h => /discapacidad fisica/.test(h)],
   ['discCog', 'Discapacidad cognitiva o mental', h => /discapacidad (cognitiva|mental)/.test(h)],
   ['ecivil', 'Estado civil', h => /^estado civil/.test(h)],
@@ -758,7 +758,7 @@ function aplicarImport(p, items, opt) {
   clasificar(items, ex, opt.actualizar).forEach(({ it, a }) => {
     if (a === 'omite') { r.omit++; return; }
     const { _copro, _comite, _sit, _pj, tercera, acred, ...vals } = it.v;
-    const copro = _copro ? hallar(o.copros, _copro, { cabida: 0, tip: {} }, 'copros') : (opt.coproNueva && opt.coproNueva.trim() ? hallar(o.copros, opt.coproNueva, { cabida: 0, tip: {} }, 'copros') : opt.copro), comite = _comite ? hallar(o.comites, _comite, { fecha: '' }, 'comites') : opt.comite;
+    const copro = _copro ? hallar(o.copros, _copro, { cabida: 0, tip: {} }, 'copros') : (opt.coproNueva && opt.coproNueva.trim() ? hallar(o.copros, opt.coproNueva, { cabida: 0, tip: {} }, 'copros') : opt.copro), comite = _comite ? hallar(o.comites, _comite, { fecha: '' }, 'comites') : (opt.comiteNuevo && opt.comiteNuevo.trim() ? hallar(o.comites, opt.comiteNuevo, { fecha: '' }, 'comites') : opt.comite);
     let f = o.familias.find(y => limpia(y.rut) === it.rut);
     if (!f) { f = { ...nuevaF(), id: uid(), sit: _sit || opt.sit, copro: copro || '', comite: comite || '' }; o.familias.push(f); r.nuevas++; }
     else { const i = o.familias.indexOf(f); f = { ...f }; o.familias[i] = f; if (_sit) f.sit = _sit; if (copro) f.copro = copro; if (comite) f.comite = comite; r.act++; }
@@ -2044,9 +2044,12 @@ function ObsArchivoModal({ p, upd, setToast, onClose }) {
 
 function ImportModal({ p, onApply, onClose, setToast }) {
   const [hojas, setHojas] = useState(null), [hi, setHi] = useState(0), [hoja, setHoja] = useState(0), [map, setMap] = useState(null), [err, setErr] = useState(''), [busy, setBusy] = useState(false), [nom, setNom] = useState('');
-  const [op, setOp] = useState({ crear: true, actualizar: false, sit: SIT[0], copro: '', coproNueva: '', comite: '' });
+  const [op, setOp] = useState({ crear: true, actualizar: false, sit: SIT[0], copro: '', coproNueva: '', comite: '', comiteNuevo: '' });
   const filas = hojas ? hojas[hoja].filas : [];
-  const elegir = (hs, k) => { const g = adivinar(hs[k].filas); setHoja(k); setHi(g.hi); setMap(g.map); };
+  const elegir = (hs, k) => { const g = adivinar(hs[k].filas); setHoja(k); setHi(g.hi); setMap(g.map);
+    const nh0 = String(hs[k].name || '').trim(), sinCol = true;
+    const ex = /^comit/i.test(nh0) && sinCol ? (p.comites.find(c => nh(c.nombre) === nh(nh0.replace(/^comit[eé]\s*(de\s+)?/i, ''))) || null) : null;
+    setOp(o => ({ ...o, comite: ex ? ex.id : (/^comit/i.test(nh0) && sinCol ? '' : o.comite), comiteNuevo: !ex && /^comit/i.test(nh0) && sinCol ? nh0.replace(/^comit[eé]\s*(de\s+)?/i, '') : '' })); };
   const leer = async e => {
     const file = e.target.files && e.target.files[0]; e.target.value = ''; if (!file) return;
     setBusy(true); setErr(''); setNom(file.name);
@@ -2066,10 +2069,10 @@ function ImportModal({ p, onApply, onClose, setToast }) {
     ${busy && html`<p className="text-sm mt-3">Leyendo…</p>`}${err && html`<p className="text-sm mt-3" style=${{ color: '#D13F3F' }}>${err}</p>`}
     ${hojas && map && html`<div className="mt-4 grid gap-4">
       <div className="grid gap-3 sm:grid-cols-3">${hojas.length > 1 && html`<${L} t="Hoja"><${Sel} v=${String(hoja)} on=${v => elegir(hojas, Number(v))} opts=${hojas.map((h, i) => [String(i), h.name])} /></${L}>`}
-        <${L} t="Fila de encabezados"><input type="number" min="1" className="inp" value=${hi + 1} onChange=${e => { const n = Math.max(0, Number(e.target.value) - 1); setHi(n); setMap(adivinarFila(filas, n)); }} /></${L}>
+        <${L} t="Fila donde están los títulos (Nombre, RUT…)"><span className="muted text-xs">La app la detecta sola; cámbiala solo si la vista previa sale rara.</span><input type="number" min="1" className="inp" value=${hi + 1} onChange=${e => { const n = Math.max(0, Number(e.target.value) - 1); setHi(n); setMap(adivinarFila(filas, n)); }} /></${L}>
         <${L} t="Situación si el archivo no la trae"><${Sel} v=${op.sit} on=${so('sit')} opts=${SIT} /></${L}>
         <${L} t="Copropiedad si no la trae"><${Sel} v=${op.copro} on=${so('copro')} opts=${[['', '(sin asignar)'], ...p.copros.map(c => [c.id, c.nombre])]} /><input className="inp mt-1" aria-label="Crear copropiedad nueva" placeholder="O escribe una nueva, ej.: MCCI" value=${op.coproNueva} onChange=${e => so('coproNueva')(e.target.value)} /></${L}>
-        <${L} t="Comité si no lo trae"><${Sel} v=${op.comite} on=${so('comite')} opts=${[['', '(sin asignar)'], ...p.comites.map(c => [c.id, c.nombre])]} /></${L}></div>
+        <${L} t="Comité si no lo trae"><${Sel} v=${op.comite} on=${v => setOp(o => ({ ...o, comite: v, comiteNuevo: v ? '' : o.comiteNuevo }))} opts=${[['', '(sin asignar)'], ...p.comites.map(c => [c.id, c.nombre])]} /><input className="inp mt-1" aria-label="Crear comité nuevo" placeholder="O escribe uno nuevo (se toma del nombre de la hoja)" value=${op.comiteNuevo} onChange=${e => setOp(o => ({ ...o, comiteNuevo: e.target.value, comite: e.target.value ? '' : o.comite }))} /></${L}></div>
       <div className="flex flex-wrap gap-4 text-sm"><label className="flex items-center gap-2"><input type="checkbox" checked=${op.crear} onChange=${e => so('crear')(e.target.checked)} /> Crear copropiedades y comités nuevos que aparezcan</label><label className="flex items-center gap-2"><input type="checkbox" checked=${op.actualizar} onChange=${e => so('actualizar')(e.target.checked)} /> Actualizar familias que ya existen (mismo RUT)</label></div>
       <details><summary className="text-sm cursor-pointer">Columnas reconocidas (${Object.values(map).filter(v => v >= 0).length}) — corrige si alguna quedó mal</summary><div className="grid gap-2 sm:grid-cols-3 mt-2">${IMP.map(([k, lab]) => html`<label key=${k} className="text-xs muted grid gap-1">${lab}<select className="inp" value=${map[k]} onChange=${e => setMap(m => ({ ...m, [k]: Number(e.target.value) }))}><option value="-1">(no importar)</option>${(filas[hi] || []).map((c, i) => html`<option key=${i} value=${i}>${colL(i)} · ${String(c).slice(0, 34)}</option>`)}</select></label>`)}</div></details>
       <p className="text-sm">Archivo <b>${nom}</b>: <b>${cnt('nueva')}</b> familia(s) nueva(s)${op.actualizar ? ', ' + cnt('actualiza') + ' por actualizar' : ''}, ${cnt('omite')} omitida(s).</p>
