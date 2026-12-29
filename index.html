@@ -177,6 +177,19 @@ body{background:#F4F3F8}
 .nxsf{margin-bottom:12px}.nxsf h3{margin:0 0 8px;font-size:16px;color:#1A006E}
 .nxsg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.nxsg .w2{grid-column:span 2}
 @media(max-width:1000px){.nxsw{grid-template-columns:1fr}.nxsd{min-height:0}.nxsg{grid-template-columns:1fr 1fr}}
+/* Avance de guardado y pedidos a Claude */
+.nxgv{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:60;background:#fff;border:1px solid #e6e1f3;border-left:4px solid #5208F9;border-radius:12px;padding:10px 14px;box-shadow:0 8px 24px #1a006e22;min-width:300px;max-width:92vw;font-size:14px;display:flex;flex-direction:column;gap:2px}
+.nxgv span{color:#6b6385;font-size:13px}.nxgv.sm{min-width:0;padding:6px 12px;font-size:13px;color:#6b6385}
+.nxgv.ok{border-left-color:#0F9D58}.nxgv.ok b{color:#0F9D58}.nxgv.err{border-left-color:#DB4437}.nxgv.err b{color:#DB4437}
+.nxgvb{height:6px;background:#ece8f6;border-radius:99px;overflow:hidden;margin-top:6px}.nxgvb i{display:block;height:100%;background:#5208F9;transition:width .4s}
+.nxpd{position:fixed;right:16px;bottom:70px;z-index:55;width:340px;max-width:92vw;background:#fff;border:1px solid #e6e1f3;border-radius:14px;box-shadow:0 10px 30px #1a006e26;padding:12px 14px;font-size:14px}
+.nxpd.min{width:auto;padding:8px 14px;font:inherit;font-size:13px;font-weight:600;color:#5208F9;cursor:pointer}
+.nxpdh{display:flex;align-items:center;margin-bottom:4px}.nxpdh b{flex:1;color:#1A006E}.nxpdh button{border:0;background:#f1ecff;color:#5208F9;border-radius:8px;width:28px;height:26px;cursor:pointer;font-size:16px}
+.nxpdi{border-top:1px solid #eee9f7;padding:8px 0}.nxpdi:first-of-type{border-top:0}
+.nxpdt{font-weight:600;color:#261153}.nxpde{font-weight:600;font-size:13px;margin-top:2px;display:flex;align-items:center;gap:6px}.nxpdn{color:#6b6385;font-size:12px;margin-top:2px}
+.nxdot{width:8px;height:8px;border-radius:50%;background:currentColor;display:inline-block;animation:nxp 1.6s infinite}.nxdot.run{animation-duration:.8s}
+@keyframes nxp{0%,100%{opacity:.25}50%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.nxdot{animation:none}}
 
 </style>
 </head>
@@ -1442,8 +1455,10 @@ function AhorrosRukan({ p, upd, setToast, onFam }) {
     try {
       const db = await claude.use('db'); if (!db) return setToast('La base compartida no está disponible en esta vista.');
       const fam = p.familias.filter(f => f.rut && f.banco && f.cuenta).map(f => ({ rut: limpia(f.rut), banco: f.banco, cuenta: f.cuenta }));
+      const ya = (window.__nxSol || []).find(z => z.tipo === 'revisar_ahorros' && (z.proyecto || '').trim() === (p.nombre || '').trim() && ['pendiente', 'en_curso'].includes(z.estado || 'pendiente'));
+      if (ya) return setToast('Ya hay una revisión de ahorros en curso para este proyecto (pedida ' + nxHace(ya.pedida) + '). Mira su avance abajo a la derecha.');
       const id = 'sol_' + Date.now();
-      await db.collection('solicitudes').doc(id).set({ tipo: 'revisar_ahorros', proyecto: p.nombre, estado: 'pendiente', pedida: new Date().toISOString(), x: Number(x), familias: fam });
+      await db.collection('solicitudes').doc(id).set({ tipo: 'revisar_ahorros', proyecto: p.nombre, estado: 'pendiente', pedida: new Date().toISOString(), pedidaPor: window.__nxQuien || '', x: Number(x), familias: fam });
       let msg = 'Solicitud enviada: ' + fam.length + ' familias. Se revisará el próximo lunes a las 9:30 si no se inicia ahora.';
       try {
         const mcp = await claude.use('mcp');
@@ -1747,7 +1762,7 @@ function AsistForm({ p, copro, ini, onSave, onDelete, onClose, setToast }) {
       const tt = p.catAct.find(y => y.id === a.tipo) || {};
       onSave(a);
       const sid = 'sola_' + Date.now();
-      await db.collection('solicitudes').doc(sid).set({ tipo: 'revisar_asistencia', proyectoId: p.id, proyecto: p.nombre, actId: a.id, actividad: tt.nombre || '', fecha: a.fecha || '', coproId: copro.id, copro: copro.nombre, grupo: sitDe(g0), enlace: a.ubic, estado: 'pendiente', pedida: new Date().toISOString() });
+      await db.collection('solicitudes').doc(sid).set({ tipo: 'revisar_asistencia', proyectoId: p.id, proyecto: p.nombre, actId: a.id, actividad: tt.nombre || '', fecha: a.fecha || '', coproId: copro.id, copro: copro.nombre, grupo: sitDe(g0), enlace: a.ubic, estado: 'pendiente', pedida: new Date().toISOString(), pedidaPor: window.__nxQuien || '' });
       setToast(nxMsgLanzar(await nxLanzar(sid), 'revisa la lista y marca la asistencia'));
     } catch (e) { setToast('No se pudo enviar la lista.'); }
     setRvL(false);
@@ -2761,6 +2776,51 @@ function NxSemana({ db, setDb, quien, sel, setToast }) {
   </div>`;
 }
 
+// ===== Avance visible: guardado en la base del equipo y pedidos a Claude =====
+const NX_TIPO = { revisar_ahorros: 'Ahorros RUKAN', revisar_familias: 'Carpetas de familias', revisar_comite: 'Documentos del comité', revisar_asistencia: 'Lista de asistencia' };
+const NX_EST = { pendiente: ['Esperando a Claude', '#b07d00'], en_curso: ['Claude está revisando', '#5208F9'], requiere_ingreso: ['Necesita ayuda: hay que ingresar a RUKAN', '#DB4437'], hecha: ['Listo', '#0F9D58'], completada: ['Listo', '#0F9D58'], error: ['No se pudo completar', '#DB4437'] };
+const nxHace = iso => { if (!iso) return ''; const m = Math.round((Date.now() - new Date(iso).getTime()) / 60000); return m < 1 ? 'recién' : m < 60 ? 'hace ' + m + ' min' : m < 1440 ? 'hace ' + Math.round(m / 60) + ' h' : 'hace ' + Math.round(m / 1440) + ' días'; };
+
+function NxAvance({ sy }) {
+  const mx = useRef(0), [fin, setFin] = useState(false);
+  const n = sy.pend || 0;
+  if (n > mx.current) mx.current = n;
+  useEffect(() => {
+    if (n === 0 && mx.current >= 3) { setFin(mx.current); mx.current = 0; const t = setTimeout(() => setFin(false), 4000); return () => clearTimeout(t); }
+    if (n === 0) mx.current = 0;
+  }, [n]);
+  if (n > 0 && mx.current >= 3) { const tot = mx.current, ok = tot - n;
+    return html`<div className="nxgv" role="status"><b>Guardando cambios… ${ok} de ${tot}</b><span>No cierres la página hasta que termine.</span><div className="nxgvb"><i style=${{ width: Math.round(100 * ok / tot) + '%' }}></i></div></div>`; }
+  if (n > 0) return html`<div className="nxgv sm" role="status">Guardando…</div>`;
+  if (fin) return html`<div className="nxgv ok" role="status"><b>✓ Listo: ${fin} cambios guardados.</b><span>El equipo ya los ve.</span></div>`;
+  if (sy.err) return html`<div className="nxgv err" role="alert"><b>No se pudo guardar.</b><span>${sy.err}</span></div>`;
+  return null;
+}
+
+function NxPedidos({ ready }) {
+  const [L, setL] = useState([]), [ab, setAb] = useState(true);
+  useEffect(() => { if (!ready) return; let off = () => {}, vivo = true;
+    (async () => { try { const cl = window.claude && window.claude.use ? await window.claude.use('db') : null; if (!cl || !vivo) return;
+      off = cl.collection('solicitudes').onSnapshot(s => { const v = s.docs.map(x => ({ id: x.id, ...(x.data() || {}) })); window.__nxSol = v; setL(v); }, () => {}); } catch (e) {} })();
+    return () => { vivo = false; try { off(); } catch (e) {} }; }, [ready]);
+  const ahora = Date.now();
+  const V = L.filter(s => { const e = s.estado || 'pendiente'; if (e === 'duplicada') return false; const t = new Date(s.fin || s.fechaRev || s.pedida || 0).getTime();
+    return e === 'pendiente' || e === 'en_curso' || e === 'requiere_ingreso' || ((e === 'hecha' || e === 'completada' || e === 'error') && ahora - t < 6 * 3600e3); })
+    .sort((a, b) => (b.pedida || '').localeCompare(a.pedida || '')).slice(0, 5);
+  useEffect(() => { if (V.some(s => ['pendiente', 'en_curso', 'requiere_ingreso'].includes(s.estado || 'pendiente'))) setAb(true); }, [V.map(s => s.id + s.estado + (s.avance || '')).join()]);
+  if (!V.length) return null;
+  const act = V.filter(s => ['pendiente', 'en_curso', 'requiere_ingreso'].includes(s.estado || 'pendiente')).length;
+  if (!ab) return html`<button className="nxpd min" onClick=${() => setAb(true)}>${act ? act + ' pedido' + (act > 1 ? 's' : '') + ' a Claude en curso' : 'Pedidos a Claude'}</button>`;
+  return html`<section className="nxpd" aria-label="Pedidos a Claude"><div className="nxpdh"><b>Pedidos a Claude</b><button aria-label="Minimizar" onClick=${() => setAb(false)}>–</button></div>
+    ${V.map(s => { const e = s.estado || 'pendiente', [et, c] = NX_EST[e] || [e, '#6b6385'], tot = Number(s.total || (s.familias || []).length || 0), av = Number(s.avance || s.consultadas || 0), pct = tot ? Math.min(100, Math.round(100 * av / tot)) : null;
+      return html`<div key=${s.id} className="nxpdi"><div className="nxpdt"><span>${NX_TIPO[s.tipo] || 'Revisión'}${s.proyecto ? ' · ' + s.proyecto.trim() : ''}${s.copro ? ' · ' + s.copro : ''}${s.comite ? ' · ' + s.comite : ''}</span></div>
+        <div className="nxpde" style=${{ color: c }}>${e === 'pendiente' ? html`<span className="nxdot"></span>` : e === 'en_curso' ? html`<span className="nxdot run"></span>` : ''}${et}${e === 'en_curso' && tot ? ' · ' + av + ' de ' + tot : ''}</div>
+        ${e === 'en_curso' && pct !== null && html`<div className="nxgvb"><i style=${{ width: pct + '%' }}></i></div>`}
+        ${(e === 'hecha' || e === 'completada') && (s.resumen || s.nota) && html`<div className="nxpdn">${s.resumen || s.nota}</div>`}
+        ${e === 'pendiente' && html`<div className="nxpdn">Claude lo toma en unos minutos. No hace falta apretar de nuevo.</div>`}
+        <div className="nxpdn">Pedido${s.pedidaPor ? ' por ' + String(s.pedidaPor).replace(/ \(.*\)$/, '') : ''} ${nxHace(s.pedida)}</div></div>`; })}</section>`;
+}
+
 // ===== Historial de cambios: quién cambió qué, cuándo y de dónde vino =====
 const NX_FLD = [['nombre', 'Nombre'], ['rut', 'RUT'], ['comite', 'Comité'], ['copro', 'Copropiedad'], ['sit', 'Situación'], ['rsh', 'RSH'], ['disc', 'Discapacidad'], ['unip', 'Unipersonal'], ['aprobProy', 'Aprobación del proyecto'], ['aprobPas', 'Aprobación del PAS'], ['cargo', 'Cargo en la directiva'], ['celular', 'Celular'], ['correo', 'Correo'], ['ahorro', 'Ahorro'], ['cuenta', 'N° de cuenta'], ['banco', 'Banco'], ['nSocio', 'N° de socio'], ['fnac', 'Fecha de nacimiento'], ['ecivil', 'Estado civil'], ['rshComuna', 'Comuna del RSH'], ['forzado', 'Estado'], ['acred', 'Acreditaciones'], ['obsInt', 'Observación interna']];
 const nxVal = (p, k, v) => { if (v === true) return 'Sí'; if (v === false) return 'No'; if (Array.isArray(v)) return v.join(', ') || '—'; if (v === '' || v == null) return '—'; if (k === 'comite') return (p.comites.find(c => c.id === v) || {}).nombre || v; if (k === 'copro') return (p.copros.find(c => c.id === v) || {}).nombre || v; if (k === 'disc') return v + ' UF'; return String(v); };
@@ -2894,7 +2954,7 @@ function NxComites({ p, upd, setToast }) {
     try {
       const db = await claude.use('db'); if (!db) { setRv(''); return setToast('La base compartida no está disponible en esta vista.'); }
       const id = 'solc_' + Date.now();
-      await db.collection('solicitudes').doc(id).set({ tipo: 'revisar_comite', proyectoId: p.id, proyecto: p.nombre, comiteId: cm.id, comite: cm.nombre, carpeta: cm.carpeta, estado: 'pendiente', pedida: new Date().toISOString() });
+      await db.collection('solicitudes').doc(id).set({ tipo: 'revisar_comite', proyectoId: p.id, proyecto: p.nombre, comiteId: cm.id, comite: cm.nombre, carpeta: cm.carpeta, estado: 'pendiente', pedida: new Date().toISOString(), pedidaPor: window.__nxQuien || '' });
       setToast(nxMsgLanzar(await nxLanzar(id), 'lee la carpeta de ' + cm.nombre));
     } catch (e) { setToast('No se pudo enviar la solicitud.'); }
     setRv('');
@@ -3095,7 +3155,7 @@ function NxRevFam({ p, upd, setToast }) {
     try {
       const db = await claude.use('db'); if (!db) { setEnv(''); return setToast('La base compartida no está disponible en esta vista.'); }
       const id = 'solf_' + Date.now();
-      await db.collection('solicitudes').doc(id).set({ tipo: 'revisar_familias', proyectoId: p.id, proyecto: p.nombre, coproId: c.id, copro: c.nombre, carpeta: c.carpeta, estado: 'pendiente', pedida: new Date().toISOString() });
+      await db.collection('solicitudes').doc(id).set({ tipo: 'revisar_familias', proyectoId: p.id, proyecto: p.nombre, coproId: c.id, copro: c.nombre, carpeta: c.carpeta, estado: 'pendiente', pedida: new Date().toISOString(), pedidaPor: window.__nxQuien || '' });
       setToast(nxMsgLanzar(await nxLanzar(id), 'revisa las carpetas de ' + c.nombre));
     } catch (e) { setToast('No se pudo enviar la solicitud.'); }
     setEnv('');
@@ -3199,7 +3259,7 @@ function App() {
     return () => { vivo = false; try { off(); offR(); } catch (e) {} };
   }, [sy.ready]);
   useEffect(() => { try { const t = localStorage.getItem('ds49_tema'); if (t) document.documentElement.setAttribute('data-theme', t); } catch (e) {} }, []);
-  MODO = sy.fase; try { window.__DBREF = db; } catch (e) {}
+  MODO = sy.fase; try { window.__DBREF = db; window.__nxQuien = sy.quien || ''; } catch (e) {}
   useEffect(() => {
     if (!sy.ready) return;
     if (nxRegistrar(sy.fase === 'db' ? syncRef.current : null, db, prevRef, setDb, sy.quien, origenRef)) return;
@@ -3282,6 +3342,7 @@ function App() {
     ${modal && html`<${FamForm} key=${modal.id || 'nueva'} p=${p} db=${db} ini=${modal} onSave=${guardarF} onDelete=${borrarF} onClose=${() => setModal(null)} />`}
     ${nuevo && html`<${NuevoProyModal} onCrear=${crear} onClose=${() => setNuevo(false)} />`}
     ${imp && p && html`<${ImportModal} p=${p} setToast=${setToast} onApply=${np => { origenRef.current = 'Planilla importada'; upd(() => np); }} onClose=${() => setImp(false)} />`}
+    <${NxAvance} sy=${sy} /><${NxPedidos} ready=${sy.ready && sy.fase === 'db'} />
     ${toast && html`<div className="fixed left-1/2 -translate-x-1/2 z-50 card px-4 py-2 text-sm shadow-lg" style=${{ bottom: 'calc(1.25rem + env(safe-area-inset-bottom, 0px))', maxWidth: '92vw' }} role="status">${toast}</div>`}
   </div>`;
 }
