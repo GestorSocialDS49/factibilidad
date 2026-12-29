@@ -153,6 +153,30 @@ body{background:#F4F3F8}
 .nxgrs{font-size:13px;color:#6b6385;background:#f1ecff;border-radius:999px;padding:3px 12px}
 .nxgrs b{color:#261153}
 .nx table.xls .nxacr{min-width:190px}
+/* Mi semana */
+.nx.nxsem h1{font-size:22px;margin:0;color:#1A006E}
+.nxsh{display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap;margin-bottom:10px}.nxsh>div:first-child{flex:1;min-width:260px}.nxsh p{margin:2px 0 0;color:#6b6385;font-size:13px}
+.nxsb{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.nxres{margin:0 0 10px;font-size:14px;color:#261153}
+.nxsw{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.nxsd{background:#fff;border:1px solid #e6e1f3;border-radius:16px;padding:12px;min-height:300px;display:flex;flex-direction:column;gap:4px}
+.nxsd.hoy{border:2px solid #5208F9}.nxsd.drop{outline:2px dashed #BD81FC;outline-offset:-4px}
+.nxsd h3{margin:0 0 6px;font-size:15px;color:#1A006E}.nxsd.hoy h3{color:#5208F9}
+.nxfe{margin:0;color:#9a93b3;font-size:13px}
+.nxsi{display:flex;gap:8px;align-items:flex-start;padding:6px 4px;border-radius:10px}.nxsi:hover{background:#f6f3fd}
+.nxsi[draggable=true]{cursor:grab}
+.nxck{flex:none;width:20px;height:20px;margin-top:1px;border-radius:6px;border:2px solid #c9c1e3;background:#fff;color:#fff;font-size:13px;line-height:1;display:grid;place-items:center;cursor:pointer;padding:0}
+.nxck[aria-pressed=true]{background:#0F9D58;border-color:#0F9D58}
+.nxsi.atr .nxck{border-color:#DB4437}
+.nxst{flex:1;min-width:0;text-align:left;background:none;border:0;padding:0;cursor:pointer;font:inherit;color:inherit}
+.nxtt{display:block;font-size:14px;line-height:1.35}.nxsi.on .nxtt{text-decoration:line-through;color:#9a93b3}.nxsi.atr .nxtt{color:#DB4437}
+.nxtm{display:flex;gap:4px;flex-wrap:wrap;margin-top:3px;font-size:11px;color:#6b6385}
+.nxtm i{font-style:normal;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:#efe6ff;color:#5208F9;border-radius:99px;padding:1px 7px;font-weight:600}.nxtm i.r{background:#eef0f4;color:#3c3a4a}.nxtm i.a{background:#fbe7e5;color:#DB4437}
+.nxrp{color:#1a5fb4;font-size:13px;flex:none}
+.nxadd2{margin-top:auto;align-self:flex-start;background:none;border:0;color:#5208F9;font:inherit;font-size:13px;cursor:pointer;padding:6px 4px}
+.nxsf{margin-bottom:12px}.nxsf h3{margin:0 0 8px;font-size:16px;color:#1A006E}
+.nxsg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.nxsg .w2{grid-column:span 2}
+@media(max-width:1000px){.nxsw{grid-template-columns:1fr}.nxsd{min-height:0}.nxsg{grid-template-columns:1fr 1fr}}
 
 </style>
 </head>
@@ -2090,8 +2114,8 @@ function NuevoProyModal({ onCrear, onClose }) {
     <div className="flex justify-end gap-2 mt-4"><button className="btn" onClick=${onClose}>Cancelar</button><button className="btn btn-p" disabled=${!q.nombre.trim()} onClick=${() => onCrear(q)}>Crear proyecto</button></div></${Modal}>`;
 }
 
-const TREE = { 'Portada': ['Portada'], 'Módulo familiar': ['Familias', 'Ahorros RUKAN', 'Documentos', 'Base vinculada', 'Checklist familiar', 'Nóminas', 'Flujo y observaciones'], 'Módulo social': ['Cronograma', 'Aprobaciones', 'Actividades y asistencia', 'Comités', 'Checklist'], 'Reportes': ['Reportes'], 'Biblioteca': ['Normativa', 'Formatos'], 'Configuración': ['Proyecto', 'Plantillas', 'Vínculos y respaldo'], 'Bitácora': ['Bitácora'] };
-const TLBL = { 'Checklist familiar': 'Checklist' };
+const TREE = { 'Portada': ['Portada'], 'Módulo familiar': ['Familias', 'Ahorros RUKAN', 'Documentos', 'Base vinculada', 'Checklist familiar', 'Nóminas', 'Flujo y observaciones'], 'Módulo social': ['Cronograma', 'Aprobaciones', 'Actividades y asistencia', 'Comités', 'Checklist'], 'Reportes': ['Reportes'], 'Biblioteca': ['Normativa', 'Formatos'], 'Configuración': ['Proyecto', 'Plantillas', 'Vínculos y respaldo'], 'Bitácora': ['Mi semana', 'Bitácora'] };
+const TLBL = { 'Checklist familiar': 'Checklist', 'Bitácora': 'Registro y tareas del proyecto' };
 function Lateral({ db, sel, onOpen, onDelete, onNew, onRestore }) {
   const [conf, setConf] = useState('');
   return html`<aside className="card p-3 w-full md:w-52 shrink-0 md:sticky md:top-4" aria-label="Proyectos">
@@ -2545,7 +2569,7 @@ function NxHeader({ p, D, db, go, sy, tareas, onOpen, onNew }) {
   const [open, setOpen] = useState(false), [bt, setBt] = useState('Alertas'), ref = useRef(null);
   useEffect(() => { if (!open) return; const h = e => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); }; document.addEventListener('mousedown', h); return () => document.removeEventListener('mousedown', h); }, [open]);
   const dup = nxDupOtros(db, p), AL = p && D ? [...(dup.length ? [['bad', dup.length + ' RUT ya están en otro proyecto', dup.slice(0, 3).map(x => x.f.nombre + ' (' + x.q.nombre + ')').join(' · ') + (dup.length > 3 ? '…' : ''), 'Familias']] : []), ...nxAlertas(p, D)] : [], ab = AL.filter(x => x[0] === 'bad').length, aw = AL.filter(x => x[0] === 'wa').length;
-  const T = (tareas || []).filter(t => t.est !== 'Hecha').map(t => ({ t, d: t.f ? dias(t.f) : null }));
+  const T = (tareas || []).filter(t => t.est !== 'Hecha' && !t.rep).map(t => ({ t, d: t.f ? dias(t.f) : null }));
   const ven = T.filter(x => x.d !== null && x.d < 0), pro = T.filter(x => x.d !== null && x.d >= 0 && x.d <= 7), otr = T.filter(x => x.d === null || x.d > 7);
   const n = ab + aw + ven.length + pro.length, ir = to => { setOpen(false); go(to); };
   const Al = ([c, t, d, to], i) => html`<button key=${i} className="bi" onClick=${() => ir(to)}><span className="bdot" style=${{ background: nxDot(c) }}></span><span><b>${t}</b><small>${d}</small></span><span className="bgo">Ver →</span></button>`;
@@ -2656,6 +2680,85 @@ function NxAcrEdit({ f, onApply, onClose }) {
     <h3>${f.nombre} acredita</h3><p>Marca lo que corresponde. Cada marca pide su documento; al quitarla, deja de pedirse.</p>
     <div className="ck">${row('unip', 'Unipersonal')}${row('disc', 'Discapacidad')}${ACRED.map(([k, n]) => row(k, n))}</div>
     <div className="bt"><button className="y" onClick=${guardar}>Guardar</button><button onClick=${onClose}>Cancelar</button></div></div></div>`;
+}
+
+// ===== Mi semana: tareas de todos los proyectos, por día (boceto C aprobado) =====
+const NX_DSEM = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+const NX_MESC = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+const NX_REP = [['', 'No se repite'], ['dia', 'Todos los días hábiles'], ['1', 'Cada lunes'], ['2', 'Cada martes'], ['3', 'Cada miércoles'], ['4', 'Cada jueves'], ['5', 'Cada viernes']];
+const nxIso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const nxDt = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const nxLunes = s => { const d = nxDt(s); const w = d.getDay(); d.setDate(d.getDate() - (w === 0 ? 6 : w - 1)); return nxIso(d); };
+const nxMas = (s, n) => { const d = nxDt(s); d.setDate(d.getDate() + n); return nxIso(d); };
+const nxToca = (t, dia) => { if (!t.rep) return false; const w = nxDt(dia).getDay(); if (t.desde && dia < t.desde) return false; return t.rep === 'dia' ? w >= 1 && w <= 5 : String(w) === t.rep; };
+const nxMia = (t, quien) => { const r = (t.resp || '').trim().toLowerCase(), q = (quien || '').trim().toLowerCase(); if (!r) return true; if (!q) return false; return r === q || r.split(' ')[0] === q.split(' ')[0]; };
+
+function NxSemana({ db, setDb, quien, sel, setToast }) {
+  const h0 = hoy();
+  const [ini, setIni] = useState(nxLunes(h0)), [ver, setVer] = useState('mias'), [ed, setEd] = useState(''), [f, setF] = useState({}), [arr, setArr] = useState('');
+  const dias5 = [0, 1, 2, 3, 4].map(i => nxMas(ini, i)), fin = nxMas(ini, 6);
+  const fer = new Set(); db.proyectos.forEach(q => feriadosSet(q).forEach(x => fer.add(x)));
+  const T = db.proyectos.flatMap(q => (q.tareas || []).map(t => ({ ...t, pid: q.id, pnom: q.nombre }))).filter(t => ver === 'todo' || nxMia(t, quien));
+  const updT = (pid, id, fn) => setDb(d => ({ ...d, proyectos: d.proyectos.map(q => q.id !== pid ? q : { ...q, tareas: (q.tareas || []).map(t => t.id === id ? fn(t) : t) }) }));
+  const hecha = (t, dia) => t.rep ? !!(t.hechas || {})[dia] : t.est === 'Hecha';
+  const marcar = (t, dia) => updT(t.pid, t.id, x => x.rep ? { ...x, hechas: { ...(x.hechas || {}), [dia]: !(x.hechas || {})[dia] } } : { ...x, est: x.est === 'Hecha' ? 'Pendiente' : 'Hecha', hechaEl: x.est === 'Hecha' ? '' : h0 });
+  // Qué va en cada día
+  const enDia = dia => {
+    const vie = dia === dias5[4], L = [];
+    T.forEach(t => {
+      if (t.rep) { if (nxToca(t, dia)) L.push({ t, dia, rep: 1 }); return; }
+      if (!t.f) return;
+      const atr = t.est !== 'Hecha' && t.f < h0;
+      if (atr) { if (dia === h0) L.push({ t, dia, atr: 1 }); return; }
+      if (t.est === 'Hecha' && t.hechaEl && t.f < t.hechaEl) { if (t.hechaEl === dia) L.push({ t, dia, tarde: 1 }); return; }
+      if (t.f === dia || (vie && t.f > dia && t.f <= fin)) L.push({ t, dia, fds: t.f !== dia });
+    });
+    return L.sort((a, b) => (b.atr || 0) - (a.atr || 0) || (a.rep || 0) - (b.rep || 0));
+  };
+  const sinFecha = T.filter(t => !t.rep && !t.f && t.est !== 'Hecha');
+  const nuevo = dia => { setEd('new'); setF({ t: '', pid: sel || (db.proyectos[0] || {}).id, f: dia || h0, rep: '', resp: quien || '', d: '' }); };
+  const guardar = () => {
+    if (!(f.t || '').trim()) return setToast('Escribe la tarea.');
+    const base = { t: f.t.trim(), d: f.d || '', resp: (f.resp || '').trim(), f: f.rep ? '' : (f.f || ''), rep: f.rep || '', desde: f.rep ? (f.f || h0) : '' };
+    if (ed === 'new') setDb(d => ({ ...d, proyectos: d.proyectos.map(q => q.id !== f.pid ? q : { ...q, tareas: [...(q.tareas || []), { ...base, id: uid(), est: 'Pendiente', area: '', hechas: {} }] }) }));
+    else if (f.pid !== f.pid0) setDb(d => ({ ...d, proyectos: d.proyectos.map(q => { const old = (d.proyectos.find(z => z.id === f.pid0).tareas || []).find(z => z.id === ed) || {}; if (q.id === f.pid0) return { ...q, tareas: (q.tareas || []).filter(z => z.id !== ed) }; if (q.id === f.pid) return { ...q, tareas: [...(q.tareas || []), { ...old, ...base }] }; return q; }) }));
+    else updT(f.pid, ed, x => ({ ...x, ...base }));
+    setEd(''); setToast('Tarea guardada.');
+  };
+  const borrar = () => { setDb(d => ({ ...d, proyectos: d.proyectos.map(q => q.id !== f.pid0 ? q : { ...q, tareas: (q.tareas || []).filter(z => z.id !== ed) }) })); setEd(''); setToast('Tarea eliminada.'); };
+  const soltar = dia => { if (!arr) return; const [pid, id] = arr.split('|'); updT(pid, id, x => x.rep ? x : { ...x, f: dia }); setArr(''); };
+  const nHoy = enDia(h0).length, nHec = enDia(h0).filter(x => hecha(x.t, x.dia)).length, nAtr = enDia(h0).filter(x => x.atr).length;
+  const fmtC = s => { const d = nxDt(s); return d.getDate() + ' ' + NX_MESC[d.getMonth()]; };
+  const form = html`<section className="card nxsf"><h3>${ed === 'new' ? 'Nueva tarea' : 'Editar tarea'}</h3>
+    <div className="nxsg"><label className="fl w2">Tarea<input autoFocus value=${f.t || ''} placeholder="Ej.: Llamar a la presidenta del comité" onChange=${e => setF(x => ({ ...x, t: e.target.value }))} onKeyDown=${e => e.key === 'Enter' && guardar()} /></label>
+      <label className="fl">Proyecto<select value=${f.pid} onChange=${e => setF(x => ({ ...x, pid: e.target.value }))}>${db.proyectos.map(q => html`<option key=${q.id} value=${q.id}>${q.nombre}</option>`)}</select></label>
+      <label className="fl">${f.rep ? 'Desde' : 'Día'}<input type="date" value=${f.f || ''} onChange=${e => setF(x => ({ ...x, f: e.target.value }))} /></label>
+      <label className="fl">¿Se repite?<select value=${f.rep || ''} onChange=${e => setF(x => ({ ...x, rep: e.target.value }))}>${NX_REP.map(([v, l]) => html`<option key=${v} value=${v}>${l}</option>`)}</select></label>
+      <label className="fl">Responsable<input value=${f.resp || ''} placeholder="Nombre" onChange=${e => setF(x => ({ ...x, resp: e.target.value }))} /></label>
+      <label className="fl w2">Detalle (opcional)<input value=${f.d || ''} onChange=${e => setF(x => ({ ...x, d: e.target.value }))} /></label></div>
+    <div className="frow2"><button className="bp" onClick=${guardar}>Guardar</button><button className="bs" onClick=${() => setEd('')}>Cancelar</button><span style=${{ flex: 1 }}></span>${ed !== 'new' && html`<button className="go" style=${{ color: NXC.bad, borderColor: NXC.bad }} onClick=${borrar}>Eliminar</button>`}</div></section>`;
+  const item = x => { const t = x.t, on = hecha(t, x.dia), k = t.pid + '|' + t.id;
+    return html`<div key=${k + x.dia} className=${'nxsi' + (on ? ' on' : '') + (x.atr ? ' atr' : '')} draggable=${!t.rep} onDragStart=${() => setArr(k)} onDragEnd=${() => setArr('')}>
+      <button className="nxck" aria-pressed=${on} aria-label=${(on ? 'Desmarcar: ' : 'Marcar hecha: ') + t.t} onClick=${() => marcar(t, x.dia)}>${on ? '✓' : ''}</button>
+      <button className="nxst" title="Editar" onClick=${() => { setEd(t.id); setF({ t: t.t, d: t.d || '', pid: t.pid, pid0: t.pid, f: t.rep ? (t.desde || '') : (t.f || ''), rep: t.rep || '', resp: t.resp || '' }); }}>
+        <span className="nxtt">${t.t}</span>
+        <span className="nxtm">${db.proyectos.length > 1 && html`<i>${t.pnom}</i>`}${ver === 'todo' && t.resp && html`<i className="r">${t.resp}</i>`}${x.atr && html`<i className="a">Atrasada desde ${fmtC(t.f)}</i>`}${x.tarde && html`<i className="r">Era para el ${fmtC(t.f)}</i>`}${x.fds && html`<i>${NX_DSEM[nxDt(t.f).getDay()]} ${fmtC(t.f)}</i>`}</span></button>
+      ${t.rep && html`<span className="nxrp" title=${(NX_REP.find(r => r[0] === t.rep) || [])[1]}>↻</span>`}</div>`; };
+  return html`<div className="nx nxsem">
+    <div className="nxsh"><div><h1>Mi semana · ${fmtC(ini)} – ${fmtC(dias5[4])}</h1><p>↻ se repite · rojo = atrasada · arrastra una tarea a otro día para moverla · toca el texto para editarla</p></div>
+      <div className="nxsb"><button className="bs" aria-label="Semana anterior" onClick=${() => setIni(nxMas(ini, -7))}>‹</button><button className="bs" onClick=${() => setIni(nxLunes(h0))}>Hoy</button><button className="bs" aria-label="Semana siguiente" onClick=${() => setIni(nxMas(ini, 7))}>›</button>
+        <div className="seg" style=${{ margin: 0 }}>${[['mias', 'Mías'], ['todo', 'Todo el equipo']].map(([v, l]) => html`<button key=${v} aria-pressed=${ver === v} onClick=${() => setVer(v)}>${l}</button>`)}</div>
+        <button className="bp" onClick=${() => nuevo(dias5.includes(h0) ? h0 : dias5[0])}>+ Nueva tarea</button></div></div>
+    ${dias5.includes(h0) && html`<p className="nxres">Hoy: <b>${nHoy} ${nHoy === 1 ? 'tarea' : 'tareas'}</b> · ${nHec} hechas${nAtr ? html` · <b style=${{ color: NXC.bad }}>${nAtr} atrasada${nAtr > 1 ? 's' : ''}</b>` : ''}</p>`}
+    ${ed && form}
+    <div className="nxsw">${dias5.map(dia => { const L = enDia(dia), esH = dia === h0, fe = fer.has(dia);
+      return html`<section key=${dia} className=${'nxsd' + (esH ? ' hoy' : '') + (arr ? ' drop' : '')} onDragOver=${e => e.preventDefault()} onDrop=${() => soltar(dia)}>
+        <h3>${NX_DSEM[nxDt(dia).getDay()]} ${nxDt(dia).getDate()}${esH ? ' · hoy' : ''}</h3>
+        ${fe && html`<p className="nxfe">Feriado</p>`}
+        ${L.map(item)}
+        <button className="nxadd2" onClick=${() => nuevo(dia)}>+ agregar</button></section>`; })}</div>
+    ${sinFecha.length > 0 && html`<section className="card" style=${{ marginTop: 14 }}><h3 style=${{ margin: '0 0 6px', fontSize: 15 }}>Sin fecha (${sinFecha.length})</h3><p className="nxtm" style=${{ margin: '0 0 6px' }}>Arrástralas a un día para programarlas.</p>${sinFecha.map(t => item({ t, dia: h0 }))}</section>`}
+  </div>`;
 }
 
 // ===== Historial de cambios: quién cambió qué, cuándo y de dónde vino =====
@@ -3170,6 +3273,7 @@ function App() {
       ${tab === 'Vínculos y respaldo' && html`<${NxVinculos} p=${p} upd=${upd} setToast=${setToast} />`}
       ${tab === 'Vínculos y respaldo' && O(html`<${RespaldoPanel} onBackup=${() => descargar('respaldo_factibilidad_' + hoy() + '.json', JSON.stringify(db), setToast)} onRestore=${() => fileRef.current && fileRef.current.click()} />`)}
       ${tab === 'Bitácora' && html`<${NxBitacora} key=${p.id} p=${p} upd=${upd} quien=${sy.quien} go=${go} setToast=${setToast} />`}
+      ${tab === 'Mi semana' && html`<${NxSemana} db=${db} setDb=${setDb} quien=${sy.quien} sel=${p.id} setToast=${setToast} />`}
       ${tab === 'Plantillas' && html`<${NxPlantillas} p=${p} upd=${upd} />`}
       ${tab === 'Plantillas' && O(html`<${Plantillas} p=${p} upd=${upd} />`)}
       ${tab === 'Proyecto' && O(html`<${Estructura} key=${p.id} p=${p} upd=${upd} onBorrar=${borrar} />`)}
