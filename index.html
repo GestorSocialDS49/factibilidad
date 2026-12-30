@@ -207,6 +207,8 @@ body{background:#F4F3F8}
 .nxbtag.t-n{background:#e3f4ea;color:#0F9D58}.nxbtag.t-s{background:#fbe7e5;color:#DB4437}.nxbtag.t-c{background:#fdf3d6;color:#8a6400}.nxbtag.t-a{background:#efe6ff;color:#5208F9}
 @media(max-width:800px){.nxbk{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
+.nxpdr{margin-top:6px;border:0;border-radius:8px;padding:6px 12px;background:#5208F9;color:#fff;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+
 </style>
 </head>
 <body>
@@ -2834,6 +2836,7 @@ function NxPedidos({ ready }) {
         ${e === 'en_curso' && pct !== null && html`<div className="nxgvb"><i style=${{ width: pct + '%' }}></i></div>`}
         ${(e === 'hecha' || e === 'completada') && (s.resumen || s.nota) && html`<div className="nxpdn">${s.resumen || s.nota}</div>`}
         ${e === 'pendiente' && html`<div className="nxpdn">Claude lo toma en unos minutos. No hace falta apretar de nuevo.</div>`}
+        ${e === 'requiere_ingreso' && html`<div className="nxpdn">Entra a RUKAN en el navegador de la app de Claude (computador de Catalina) y luego aprieta:</div><button className="nxpdr" onClick=${async () => { try { const cl = await window.claude.use('db'); await cl.collection('solicitudes').doc(s.id).update({ estado: 'pendiente', reintento: new Date().toISOString() }); await nxLanzar(s.id, s.tipo === 'revisar_ahorros' ? 'trig_01LKuAWE4uAasbBTm3jUVA3f' : undefined); } catch (x) {} }}>Ya ingresé, reintentar</button>`}
         <div className="nxpdn">Pedido${s.pedidaPor ? ' por ' + String(s.pedidaPor).replace(/ \(.*\)$/, '') : ''} ${nxHace(s.pedida)}</div></div>`; })}</section>`;
 }
 
@@ -2977,15 +2980,15 @@ function NxRutAviso({ db, p, rut, fid }) {
 }
 // ===== Lanzar la revisión de Claude desde un botón (una sola vez, al apretar)
 const TRIGGER_REV = 'trig_013frnktyt3HYmrmBugbLCcQ', NX_SRV = 'Claude Code Remote';
-async function nxLanzar(id) {
+async function nxLanzar(id, trig) {
   let pr = null; try { pr = await claude.use('permissions'); } catch (e) {}
   try { if (pr) { const st = await pr.state('mcp:' + NX_SRV).catch(() => 'unavailable'); if (st === 'prompt') await pr.request(['mcp:' + NX_SRV]).catch(() => {}); } } catch (e) {}
   let mcp = null; try { mcp = await claude.use('mcp'); } catch (e) {}
   if (!mcp) return { ok: false, code: 'sin_conector' };
-  try { await mcp.callTool(NX_SRV, 'fire_trigger', { trigger_id: TRIGGER_REV, text: 'Revisión pedida desde el gestor. Solicitud: ' + id }); return { ok: true }; }
+  try { await mcp.callTool(NX_SRV, 'fire_trigger', { trigger_id: trig || TRIGGER_REV, text: 'Revisión pedida desde el gestor. Solicitud: ' + id }); return { ok: true }; }
   catch (e) {
     const code = (e && e.code) || 'error';
-    if (pr && ['not_in_manifest', 'consent_required', 'not_granted', 'approval_required'].includes(code)) { try { await pr.manage(); } catch (e2) {} try { await mcp.callTool(NX_SRV, 'fire_trigger', { trigger_id: TRIGGER_REV, text: 'Revisión pedida desde el gestor. Solicitud: ' + id }); return { ok: true }; } catch (e3) { return { ok: false, code: (e3 && e3.code) || code }; } }
+    if (pr && ['not_in_manifest', 'consent_required', 'not_granted', 'approval_required'].includes(code)) { try { await pr.manage(); } catch (e2) {} try { await mcp.callTool(NX_SRV, 'fire_trigger', { trigger_id: trig || TRIGGER_REV, text: 'Revisión pedida desde el gestor. Solicitud: ' + id }); return { ok: true }; } catch (e3) { return { ok: false, code: (e3 && e3.code) || code }; } }
     return { ok: false, code };
   }
 }
