@@ -190,6 +190,22 @@ body{background:#F4F3F8}
 .nxdot{width:8px;height:8px;border-radius:50%;background:currentColor;display:inline-block;animation:nxp 1.6s infinite}.nxdot.run{animation-duration:.8s}
 @keyframes nxp{0%,100%{opacity:.25}50%{opacity:1}}
 @media (prefers-reduced-motion:reduce){.nxdot{animation:none}}
+/* Base de familias única */
+.nxbu .card{margin-bottom:14px}
+.nxbh{display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap}.nxbh>div{flex:1;min-width:260px}.nxbh h2{margin:0;font-size:18px;color:#1A006E}.nxbh h3{margin:0;font-size:16px;color:#1A006E}.nxbh p{margin:2px 0 0;color:#6b6385;font-size:13px}
+.nxbf{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:#f4f2fa;border-radius:12px;padding:10px 12px;margin-top:12px}
+.nxbf a{color:#261153;text-decoration:none}.nxbf a:hover{text-decoration:underline}
+.nxbx{width:38px;height:38px;border-radius:8px;background:#1d6f42;color:#fff;display:grid;place-items:center;font-weight:700;font-size:12px;flex:none}
+.nxbm{color:#6b6385;font-size:13px}
+.nxbk{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:12px}
+.nxbk button{text-align:left;border:1px solid #e6e1f3;border-radius:12px;padding:10px 12px;background:#fff;cursor:pointer;font:inherit;font-size:13px;color:#261153}
+.nxbk button b{display:block;font-size:24px}.nxbk button.on{border-color:#5208F9;box-shadow:0 0 0 2px #5208f922}
+.nxbsel{display:flex;gap:8px;margin:10px 0 4px;flex-wrap:wrap}
+.nxbt{width:100%;border-collapse:collapse;font-size:14px}.nxbt th{text-align:left;font-size:12px;color:#6b6385;text-transform:uppercase;padding:8px;border-bottom:1px solid #e6e1f3}.nxbt td{padding:8px;border-bottom:1px solid #eee9f7;vertical-align:top}
+.nxbt input[type=checkbox]{width:18px;height:18px;accent-color:#5208F9}
+.nxbtag{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:600;margin-right:4px}
+.nxbtag.t-n{background:#e3f4ea;color:#0F9D58}.nxbtag.t-s{background:#fbe7e5;color:#DB4437}.nxbtag.t-c{background:#fdf3d6;color:#8a6400}.nxbtag.t-a{background:#efe6ff;color:#5208F9}
+@media(max-width:800px){.nxbk{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 </style>
 </head>
@@ -2777,7 +2793,7 @@ function NxSemana({ db, setDb, quien, sel, setToast }) {
 }
 
 // ===== Avance visible: guardado en la base del equipo y pedidos a Claude =====
-const NX_TIPO = { revisar_ahorros: 'Ahorros RUKAN', revisar_familias: 'Carpetas de familias', revisar_comite: 'Documentos del comité', revisar_asistencia: 'Lista de asistencia' };
+const NX_TIPO = { revisar_ahorros: 'Ahorros RUKAN', revisar_familias: 'Carpetas de familias', revisar_comite: 'Documentos del comité', revisar_asistencia: 'Lista de asistencia', actualizar_base: 'Actualizar base de familias' };
 const NX_EST = { pendiente: ['Esperando a Claude', '#b07d00'], en_curso: ['Claude está revisando', '#5208F9'], requiere_ingreso: ['Necesita ayuda: hay que ingresar a RUKAN', '#DB4437'], hecha: ['Listo', '#0F9D58'], completada: ['Listo', '#0F9D58'], error: ['No se pudo completar', '#DB4437'] };
 const nxHace = iso => { if (!iso) return ''; const m = Math.round((Date.now() - new Date(iso).getTime()) / 60000); return m < 1 ? 'recién' : m < 60 ? 'hace ' + m + ' min' : m < 1440 ? 'hace ' + Math.round(m / 60) + ' h' : 'hace ' + Math.round(m / 1440) + ' días'; };
 
@@ -2819,6 +2835,103 @@ function NxPedidos({ ready }) {
         ${(e === 'hecha' || e === 'completada') && (s.resumen || s.nota) && html`<div className="nxpdn">${s.resumen || s.nota}</div>`}
         ${e === 'pendiente' && html`<div className="nxpdn">Claude lo toma en unos minutos. No hace falta apretar de nuevo.</div>`}
         <div className="nxpdn">Pedido${s.pedidaPor ? ' por ' + String(s.pedidaPor).replace(/ \(.*\)$/, '') : ''} ${nxHace(s.pedida)}</div></div>`; })}</section>`;
+}
+
+// ===== Base de familias única: planilla de SharePoint vinculada + "Actualizar desde la base" (boceto A) =====
+const NXB_LBL = { nombre: 'Nombre', nombres: 'Nombres', apPat: 'Apellido paterno', apMat: 'Apellido materno', ecivil: 'Estado civil', nacion: 'Nacionalidad', resDef: 'Residencia definitiva', etnia: 'Etnia', fnac: 'Nacimiento', rshPct: '% RSH', rshComuna: 'Comuna RSH', banco: 'Banco', cuenta: 'N° de cuenta', celular: 'Celular', correo: 'Correo', integrantes: 'Integrantes', nucleo: 'Núcleo', ahorro: 'Ahorro', dorm: 'Dormitorios', _sit: 'Situación', obsInt: 'Observación', discDet: 'Detalle discapacidad', estado: 'Estado', cargo: 'Cargo', nSocio: 'N° socio', minvuConecta: 'MINVU Conecta', fechaRev: 'Fecha revisión', ahorroDia: 'Ahorro día', rsh: 'Tramo RSH', benef: 'Beneficiado', discRukan: 'Discapacidad en RUKAN', resAsig: 'Resolución', codGrupo: 'Código grupo', tipoAsig: 'Tipo asignación', fechaRes: 'Fecha resolución', damn: 'Damnificado', camp: 'Campamento' };
+const nxbV = v => v === true ? 'Sí' : v === false ? 'No' : String(v);
+const NXB_ACR = ['disc', 'unip', 'acred'];
+const nxbEq = (a, b) => { if (a == null || a === '') return b == null || b === ''; if (typeof a === 'number' || typeof b === 'number') return Number(a) === Number(b); return nh(String(a)) === nh(String(b)); };
+const nxbHojaCom = n => /^comit/i.test(String(n || '').trim()) ? String(n).trim().replace(/^comit[eé]\s*(de\s+)?/i, '') : '';
+
+// Compara la lectura de la planilla con las familias del proyecto
+function nxbDiff(p, lect) {
+  const porRut = new Map(), hojasOk = [];
+  (lect.hojas || []).forEach(h => {
+    const filas = h.filas || []; if (!filas.length) return;
+    const g = adivinar(filas); if (!g.map || g.map.rut < 0) return;
+    const items = interpretar(filas, g.hi, g.map).filter(it => it.ok);
+    if (!items.length) return;
+    hojasOk.push({ name: h.name, n: items.length });
+    items.forEach(it => { const x = porRut.get(it.rut); if (!x) porRut.set(it.rut, { rut: it.rut, hoja: h.name, hojas: [h.name], v: { ...it.v } }); else { x.hojas.push(h.name); Object.keys(it.v).forEach(k => { if (k === 'acred') x.v.acred = [...new Set([...(x.v.acred || []), ...(it.v.acred || [])])]; else if (x.v[k] === undefined || x.v[k] === '') x.v[k] = it.v[k]; }); } });
+  });
+  (lect.acred || []).forEach(a => { const r = limpia(a.rut || ''); const x = porRut.get(r); if (!x) return; x.v.acred = x.v.acred || []; if (a.clave === 'disc' && a.valor) x.v.disc = String(a.valor); else if (a.clave === 'unip') { x.v.unip = true; x.v.integrantes = 1; } else if (a.clave && !x.v.acred.includes(a.clave)) x.v.acred.push(a.clave); x.notaAcr = a.texto || ''; });
+  const L = [], ex = new Map(p.familias.map(f => [limpia(f.rut), f]));
+  porRut.forEach(x => {
+    const f = ex.get(x.rut), v = x.v, nom = v.nombre || [v.nombres, v.apPat, v.apMat].filter(Boolean).join(' ') || (f && f.nombre) || 'Sin nombre';
+    if (!f) { L.push({ k: 'n:' + x.rut, tipo: 'nueva', rut: x.rut, nombre: nom, hoja: x.hoja, v, txt: 'Nueva' + (nxbHojaCom(x.hoja) ? ' · comité ' + nxbHojaCom(x.hoja) : ''), on: true }); return; }
+    const cam = []; Object.keys(v).forEach(k => { if (k.startsWith('_') && k !== '_sit') return; if (NXB_ACR.includes(k) || k === 'tercera' || k === 'rut') return; const val = k === '_sit' ? v._sit : v[k], ant = k === '_sit' ? f.sit : f[k]; if (val === undefined || val === '' || nxbEq(val, ant)) return; if (k === 'nombre' && v.nombres !== undefined) return; cam.push([k, ant, val]); });
+    if (cam.length) { const vac = cam.filter(([, a]) => a === undefined || a === '' || a === null), dif = cam.filter(c => !vac.includes(c));
+      const tx = (dif.length ? 'Cambia: ' + dif.slice(0, 3).map(([k, a, b]) => (NXB_LBL[k] || k) + ' ' + nxbV(a) + ' → ' + nxbV(b)).join(' · ') + (dif.length > 3 ? ' y ' + (dif.length - 3) + ' más' : '') : '') + (dif.length && vac.length ? '. ' : '') + (vac.length ? 'Completa ' + vac.length + ' dato' + (vac.length > 1 ? 's' : '') + ': ' + vac.slice(0, 4).map(([k]) => NXB_LBL[k] || k).join(', ') + (vac.length > 4 ? '…' : '') : '');
+      L.push({ k: 'c:' + x.rut, tipo: 'cambio', rut: x.rut, nombre: f.nombre, hoja: x.hoja, v: Object.fromEntries(cam.map(([k, , val]) => [k, val])), cam, txt: tx, full: cam.map(([k, a, b]) => (NXB_LBL[k] || k) + ': ' + (a === undefined || a === '' ? '—' : nxbV(a)) + ' → ' + nxbV(b)).join('\n'), on: !dif.length }); }
+    const acr = [], va = {};
+    if (v.disc && v.disc !== f.disc) { acr.push('Discapacidad ' + v.disc + '%'); va.disc = v.disc; }
+    if (v.unip && !f.unip) { acr.push('Unipersonal'); va.unip = true; va.integrantes = 1; }
+    const nuevasA = (v.acred || []).filter(a => !(f.acred || []).includes(a)); if (nuevasA.length) { acr.push(...nuevasA.map(a => ((ACRED.find(z => z[0] === a) || [0, a])[1]))); va.acred = [...new Set([...(f.acred || []), ...nuevasA])]; }
+    if (acr.length) L.push({ k: 'a:' + x.rut, tipo: 'acred', rut: x.rut, nombre: f.nombre, hoja: x.hojas.find(h => /disc|unip|conadi|acred|viud|extranj/i.test(h)) || x.hoja, v: va, txt: acr.join(' · ') + (x.notaAcr ? ' — ' + x.notaAcr : ''), on: true });
+  });
+  if (porRut.size && lect.completa !== false) p.familias.forEach(f => { if (!porRut.has(limpia(f.rut))) L.push({ k: 's:' + f.id, tipo: 'sale', rut: limpia(f.rut), fid: f.id, nombre: f.nombre, hoja: '—', txt: 'Ya no está en la planilla', on: false }); });
+  const ord = { nueva: 0, acred: 1, cambio: 2, sale: 3 };
+  return { L: L.sort((a, b) => ord[a.tipo] - ord[b.tipo] || String(a.nombre).localeCompare(String(b.nombre))), hojasOk, total: porRut.size };
+}
+
+function nxbAplicar(p, sel) {
+  let o = p;
+  const grupos = {};
+  sel.filter(x => x.tipo !== 'sale').forEach(x => { const g = x.tipo === 'nueva' ? x.hoja : '·'; (grupos[g] = grupos[g] || []).push(x); });
+  Object.entries(grupos).forEach(([hoja, xs]) => {
+    const items = xs.map(x => { const v = { ...x.v }; if (x.tipo !== 'nueva') { delete v._comite; delete v._copro; } if (x.tipo === 'acred' && v.acred) { /* se aplica abajo, completo */ } return { rut: x.rut, ok: true, dup: false, v }; });
+    const com = hoja !== '·' ? nxbHojaCom(hoja) : '';
+    o = aplicarImport(o, items, { crear: true, actualizar: true, sit: SIT[0], copro: '', coproNueva: '', comite: '', comiteNuevo: com }).p;
+  });
+  const salen = new Set(sel.filter(x => x.tipo === 'sale').map(x => x.fid));
+  if (salen.size) o = { ...o, familias: o.familias.filter(f => !salen.has(f.id)) };
+  return o;
+}
+
+function NxBaseUnica({ p, upd, onAplicar, onImport, onBorrar, go, setToast, quien }) {
+  const bl = p.baseLink || {}, [ed, setEd] = useState(!bl.url), [url, setUrl] = useState(bl.url || ''), [lect, setLect] = useState(null), [sel, setSel] = useState({}), [todos, setTodos] = useState(false), [fil, setFil] = useState(''), [cf, setCf] = useState(false);
+  const nf = p.familias.length, mv = nxMovNuevos(p), sa = mv.filter(h => h.tipo === 'baja').length, en = mv.filter(h => h.tipo === 'alta').length;
+  useEffect(() => { let off = () => {}, vivo = true; (async () => { try { const cl = await window.claude.use('db'); if (!cl || !vivo) return; off = cl.collection('base_lectura').onSnapshot(s => { const d = s.docs.find(x => x.id === p.id); setLect(d ? { id: d.id, ...(d.data() || {}) } : null); }, () => {}); } catch (e) {} })(); return () => { vivo = false; try { off(); } catch (e) {} }; }, [p.id]);
+  const pend = lect && lect.estado !== 'aplicada' && lect.estado !== 'descartada' && (lect.hojas || []).length ? lect : null;
+  const D = useMemo(() => pend ? nxbDiff(p, pend) : null, [pend, p.familias]);
+  useEffect(() => { if (D) setSel(Object.fromEntries(D.L.map(x => [x.k, x.on]))); }, [D && D.L.length, pend && pend.fecha]);
+  const sol = (window.__nxSol || []).find(z => z.tipo === 'actualizar_base' && z.proyectoId === p.id && ['pendiente', 'en_curso', 'requiere_ingreso'].includes(z.estado || 'pendiente'));
+  const guardarLink = () => { const u = url.trim(); if (!/^https:\/\/[^ ]+sharepoint\.com\//i.test(u)) return setToast('Pega el enlace de SharePoint de la planilla (empieza con https:// y dice sharepoint.com).'); let nom = ''; try { nom = decodeURIComponent(u.split('?')[0].split('/').pop()); } catch (e) {} upd(x => ({ ...x, baseLink: { ...(x.baseLink || {}), url: u, nombre: /\.xls/i.test(nom) ? nom : (x.baseLink && x.baseLink.nombre) || 'Planilla de familias' } })); setEd(false); setToast('Planilla vinculada.'); };
+  const pedir = async () => {
+    if (sol) return setToast('Ya hay una actualización en curso (pedida ' + nxHace(sol.pedida) + ').');
+    const cl = await window.claude.use('db'); if (!cl) return setToast('No hay conexión con la base del equipo.');
+    const id = 'solb_' + Date.now();
+    await cl.collection('solicitudes').doc(id).set({ tipo: 'actualizar_base', proyectoId: p.id, proyecto: p.nombre, enlace: bl.url, archivo: bl.nombre || '', familiasActuales: nf, estado: 'pendiente', pedida: new Date().toISOString(), pedidaPor: window.__nxQuien || '', pedidaPor: window.__nxQuien || '' });
+    setToast(nxMsgLanzar(await nxLanzar(id), 'abre la planilla y trae los cambios'));
+  };
+  const marcarLect = async estado => { setLect(l => l ? { ...l, estado } : l); try { const cl = await window.claude.use('db'); await cl.collection('base_lectura').doc(p.id).update({ estado, cerrada: new Date().toISOString(), cerradaPor: window.__nxQuien || '' }); } catch (e) {} };
+  const elegidos = D ? D.L.filter(x => sel[x.k]) : [];
+  const guardar = async () => { if (!elegidos.length) return; const np = nxbAplicar(p, elegidos); onAplicar({ ...np, baseLink: { ...(np.baseLink || bl), ult: { fecha: new Date().toISOString(), por: window.__nxQuien || '', n: elegidos.length } } }); await marcarLect('aplicada'); setToast('Guardados ' + elegidos.length + ' cambios. Quedan en Reportes → Entradas y salidas.'); };
+  const cnt = t => D ? D.L.filter(x => x.tipo === t).length : 0;
+  const TAG = { nueva: ['Nueva', 't-n'], sale: ['Sale', 't-s'], cambio: ['Datos', 't-c'], acred: ['Acreditación', 't-a'] };
+  const vis = D ? D.L.filter(x => !fil || x.tipo === fil) : [], vis2 = todos ? vis : vis.slice(0, 60);
+  const enCurso = sol ? (sol.estado === 'en_curso' ? 'Claude revisando…' + (sol.total ? ' ' + (sol.avance || 0) + ' de ' + sol.total + ' hojas' : '') : sol.estado === 'requiere_ingreso' ? 'Necesita ayuda' : 'Esperando a Claude…') : '';
+  return html`<div className="nx nxbu">
+    <section className="card"><div className="nxbh"><div><h2>Base de familias</h2><p>La nómina oficial es la planilla de SharePoint. Para cambiar datos, edítala ahí y luego aprieta "Actualizar desde la base".</p></div>
+      <button className="bs" onClick=${() => go('Reportes:mov')}>Ver entradas y salidas</button></div>
+      ${ed ? html`<div className="nxbf"><label className="fl" style=${{ flex: 1 }}>Enlace de la planilla en SharePoint<input value=${url} placeholder="https://isietecl.sharepoint.com/…/Nómina.xlsx" onChange=${e => setUrl(e.target.value)} onKeyDown=${e => e.key === 'Enter' && guardarLink()} /></label><button className="bp" onClick=${guardarLink}>Vincular</button>${bl.url && html`<button className="bs" onClick=${() => { setUrl(bl.url); setEd(false); }}>Cancelar</button>`}</div>`
+      : html`<div className="nxbf"><span className="nxbx">XLS</span><div style=${{ flex: 1, minWidth: 220 }}><a href=${bl.url} target="_blank" rel="noopener noreferrer"><b>${bl.nombre || 'Planilla de familias'}</b></a><div className="nxbm">${nf} familias en la página${bl.ult ? ' · última actualización ' + nxHace(bl.ult.fecha) + (bl.ult.por ? ' por ' + bl.ult.por : '') : ' · aún no se ha actualizado desde la planilla'}</div></div>
+        <button className="bs" onClick=${() => setEd(true)}>Cambiar planilla</button>
+        <button className="bp" disabled=${!!sol} onClick=${pedir}>${sol ? enCurso : 'Actualizar desde la base'}</button></div>
+        ${sol && html`<div className="nxbm" style=${{ marginTop: 8 }}>${sol.estado === 'en_curso' && sol.total ? html`<div className="nxgvb"><i style=${{ width: Math.round(100 * (sol.avance || 0) / sol.total) + '%' }}></i></div>` : ''}Pedido por ${String(sol.pedidaPor || 'alguien del equipo').replace(/ \(.*\)$/, '')} ${nxHace(sol.pedida)}. Puedes seguir trabajando: el avance se ve abajo a la derecha y aquí aparecerán los cambios para revisar.</div>`}`}
+      ${D && html`<div className="nxbk"><button className=${fil === 'nueva' ? 'on' : ''} onClick=${() => setFil(fil === 'nueva' ? '' : 'nueva')}><b style=${{ color: NXC.ok }}>${cnt('nueva')}</b>familias nuevas</button><button className=${fil === 'sale' ? 'on' : ''} onClick=${() => setFil(fil === 'sale' ? '' : 'sale')}><b style=${{ color: NXC.bad }}>${cnt('sale')}</b>salen de la base</button><button className=${fil === 'cambio' ? 'on' : ''} onClick=${() => setFil(fil === 'cambio' ? '' : 'cambio')}><b style=${{ color: '#b07d00' }}>${cnt('cambio')}</b>con datos nuevos o distintos</button><button className=${fil === 'acred' ? 'on' : ''} onClick=${() => setFil(fil === 'acred' ? '' : 'acred')}><b style=${{ color: '#5208F9' }}>${cnt('acred')}</b>acreditaciones por confirmar</button></div>`}
+    </section>
+    ${D && html`<section className="card"><div className="nxbh"><div><h3>Cambios encontrados por Claude · ${nxHace(pend.fecha)}</h3><p>${D.hojasOk.map(h => h.name + ' (' + h.n + ')').join(' · ')}. Marca lo que quieres guardar: vienen marcadas las familias nuevas, las acreditaciones y los datos que solo completan algo vacío; los datos que cambian algo ya escrito y las salidas, no. Pasa el mouse sobre un cambio para ver el detalle.</p></div>
+        <button className="bs" onClick=${async () => { await marcarLect('descartada'); setToast('Cambios descartados.'); }}>Descartar todo</button><button className="bp" disabled=${!elegidos.length} onClick=${guardar}>Guardar ${elegidos.length} cambios</button></div>
+      ${D.L.length ? html`<div className="nxbsel"><button className="go" onClick=${() => setSel(s => ({ ...s, ...Object.fromEntries(vis.map(x => [x.k, true])) }))}>Marcar ${fil ? 'estas' : 'todas'}</button><button className="go" onClick=${() => setSel(s => ({ ...s, ...Object.fromEntries(vis.map(x => [x.k, false])) }))}>Desmarcar ${fil ? 'estas' : 'todas'}</button>${fil && html`<button className="go" onClick=${() => setFil('')}>Ver todo</button>`}</div>
+      <table className="nxbt"><thead><tr><th></th><th>Familia</th><th>Hoja</th><th>Qué cambia</th></tr></thead><tbody>${vis2.map(x => html`<tr key=${x.k}><td><input type="checkbox" aria-label=${'Guardar cambio de ' + x.nombre} checked=${!!sel[x.k]} onChange=${e => setSel(s => ({ ...s, [x.k]: e.target.checked }))} /></td><td>${x.nombre}<div className="nxbm">${fmtRut(x.rut)}</div></td><td>${x.hoja}</td><td title=${x.full || ''}><span className=${'nxbtag ' + TAG[x.tipo][1]}>${TAG[x.tipo][0]}</span> ${x.tipo === 'nueva' || x.tipo === 'sale' ? (x.tipo === 'nueva' && nxbHojaCom(x.hoja) ? 'comité ' + nxbHojaCom(x.hoja) : x.tipo === 'sale' ? x.txt : '') : x.txt}</td></tr>`)}</tbody></table>
+      ${vis.length > vis2.length && html`<button className="go" style=${{ marginTop: 8 }} onClick=${() => setTodos(true)}>Ver los ${vis.length}</button>`}` : html`<p style=${{ margin: 0 }}><b>Todo coincide:</b> la página ya está igual que la planilla.</p>`}
+    </section>`}
+    ${!D && mv.length > 0 && html`<p className="nxbm">Desde la última revisión: ${en} familias entraron y ${sa} salieron. <button className="go" onClick=${() => go('Reportes:mov')}>Ver detalle</button></p>`}
+    <p className="nxbm" style=${{ marginTop: 14 }}>¿Claude no está disponible? <button className="go" onClick=${onImport}>Subir el Excel a mano</button> · <button className="go" style=${{ color: NXC.bad }} onClick=${() => setCf(true)}>Eliminar base</button></p>
+    ${cf && html`<section className="card ejb" style=${{ borderLeftColor: NXC.bad, display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}><span style=${{ flex: 1 }}><b>¿Eliminar la base de ${p.nombre}?</b> Se borran las ${nf} familias y sus asistencias a actividades. Las copropiedades, comités, actividades y configuración se mantienen. No se puede deshacer.</span><button className="bp" style=${{ background: NXC.bad, borderColor: NXC.bad }} onClick=${() => { onBorrar(); setCf(false); }}>Sí, eliminar ${nf} familias</button><button className="bs" onClick=${() => setCf(false)}>Cancelar</button></section>`}
+  </div>`;
 }
 
 // ===== Historial de cambios: quién cambió qué, cuándo y de dónde vino =====
@@ -3318,7 +3431,7 @@ function App() {
       ${tab === 'Ahorros RUKAN' && O(html`<${AhorrosRukan} p=${p} upd=${upd} setToast=${setToast} onFam=${f => setModal(f)} />`)}
       ${tab === 'Documentos' && html`<${NxRevFam} p=${p} upd=${upd} setToast=${setToast} />`}
       ${tab === 'Documentos' && O(html`<${Documentos} key=${p.id} p=${p} upd=${upd} revs=${revs} quien=${sy.quien} setToast=${setToast} />`)}
-      ${tab === 'Base vinculada' && html`<${NxBaseVinc} p=${p} go=${go} onImport=${() => setImp(true)} onBorrar=${() => { const n = p.familias.length; origenRef.current = 'Base eliminada'; upd(x => ({ ...x, familias: [], act: (x.act || []).map(a => ({ ...a, asist: [] })) })); setToast('Base eliminada: ' + n + ' familias borradas.'); }} />`}
+      ${tab === 'Base vinculada' && html`<${NxBaseUnica} key=${p.id} p=${p} upd=${upd} quien=${sy.quien} onAplicar=${np => { origenRef.current = 'Base vinculada (planilla SharePoint)'; upd(() => np); }} go=${go} setToast=${setToast} onImport=${() => setImp(true)} onBorrar=${() => { const n = p.familias.length; origenRef.current = 'Base eliminada'; upd(x => ({ ...x, familias: [], act: (x.act || []).map(a => ({ ...a, asist: [] })) })); setToast('Base eliminada: ' + n + ' familias borradas.'); }} />`}
       ${tab === 'Base vinculada' && O(html`<${PlanillaFam} key=${p.id} p=${p} upd=${upd} setToast=${setToast} />`)}
       ${tab === 'Checklist familiar' && html`<${NxCheckFam} key=${p.id} p=${p} go=${go} onFam=${f => setModal(f)} />`}
       ${tab === 'Familias' && O(html`<${Familias} p=${p} onEdit=${f => setModal(f)} onImport=${() => setImp(true)} onBulk=${bulk} onExport=${exportar} />`)}
